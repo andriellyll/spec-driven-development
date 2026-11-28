@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SDD · Visualizador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="vendor/marked.min.js"></script>
+<style>
+:root {
+  --fundo: #f5f6fa; --painel: #ffffff; --painel-2: #f0f2f7; --linha: #e3e6ee;
+  --texto: #1c2233; --texto-2: #5d6578; --texto-3: #8a91a3;
+  --acento: #4f46e5; --acento-claro: #eceafd;
+  --ok: #15803d; --ok-claro: #e3f4e8; --andamento: #b45309; --andamento-claro: #fdf0dc;
+  --ruim: #b91c1c; --ruim-claro: #fde4e4; --portao: #7c3aed;
+  --sans: "Inter", system-ui, "Segoe UI", sans-serif; --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --sombra: 0 1px 2px rgba(28,34,51,.05), 0 6px 20px rgba(28,34,51,.06);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--texto); font: 15px/1.6 var(--sans); }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+.app { display: grid; grid-template-columns: 280px 1fr; height: 100vh; }
+@media (max-width: 860px) { .app { grid-template-columns: 1fr; height: auto; } .lateral { max-height: 220px; } }
+
+/* ---------- lateral */
+.lateral { background: #151a2b; color: #d7dbea; display: flex; flex-direction: column; min-height: 0; }
+.logo { padding: 22px 20px 16px; display: flex; gap: 10px; align-items: center; font-weight: 700; letter-spacing: .3px; color: #fff; }
+.logo .selo-logo { font: 600 12px var(--mono); background: var(--acento); padding: 4px 8px; border-radius: 6px; }
+.lateral h3 { margin: 8px 20px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: #7d84a0; font-weight: 600; }
+.demandas { overflow-y: auto; padding: 0 10px 20px; flex: 1; }
+.demanda { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 10px; padding: 10px 12px; margin-bottom: 4px; color: inherit; }
+.demanda:hover { background: rgba(255,255,255,.05); }
+.demanda.ativa { background: rgba(99,102,241,.22); }
+.demanda .id { font: 600 11px var(--mono); color: #8e95b3; }
+.demanda .nome { font-weight: 500; color: #fff; line-height: 1.35; margin: 2px 0 8px; }
+.mini { display: flex; gap: 3px; }
+.mini i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); }
+.mini i.concluida, .mini i.aprovada { background: #4ade80; }
+.mini i.andamento { background: #fbbf24; }
+.mini i.cancelada { background: #f87171; }
+.rodape-lateral { padding: 14px 20px; font: 11px var(--mono); color: #6b7290; border-top: 1px solid rgba(255,255,255,.06); word-break: break-all; }
+
+/* ---------- principal */
+.principal { overflow-y: auto; min-width: 0; }
+.cabecalho { padding: 26px clamp(16px, 4vw, 44px) 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.cabecalho .id { font: 600 13px var(--mono); color: var(--acento); }
+.cabecalho h1 { margin: 2px 0 0; font-size: clamp(22px, 3vw, 30px); line-height: 1.2; letter-spacing: -.4px; }
+.ao-vivo { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--texto-2); }
+.ponto { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(21,128,61,.5); animation: pulso 2s infinite; }
+.ponto.off { background: var(--texto-3); animation: none; }
+@keyframes pulso { 70% { box-shadow: 0 0 0 8px rgba(21,128,61,0); } 100% { box-shadow: 0 0 0 0 rgba(21,128,61,0); } }
+.chave { display: inline-flex; align-items: center; gap: 8px; background: var(--painel); border: 1px solid var(--linha); border-radius: 99px; padding: 5px 12px; font-size: 13px; }
+.chave input { accent-color: var(--acento); margin: 0; }
+
+/* ---------- pipeline */
+.pipeline { margin: 22px clamp(16px, 4vw, 44px) 0; background: var(--painel); border: 1px solid var(--linha); border-radius: 16px; padding: 22px 18px 16px; box-shadow: var(--sombra); overflow-x: auto; }
+.etapas { display: grid; grid-template-columns: repeat(7, minmax(92px, 1fr)); min-width: 680px; position: relative; }
+.etapa { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; background: none; border: 0; padding: 0 4px; text-align: center; }
+.etapa::before { content: ""; position: absolute; top: 19px; left: -50%; right: 50%; height: 3px; background: var(--linha); z-index: 0; }
+.etapa:first-child::before { display: none; }
+.etapa.concluida::before, .etapa.aprovada::before, .etapa.andamento::before { background: var(--ok); }
+.no { position: relative; z-index: 1; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--mono); background: var(--painel-2); color: var(--texto-3); border: 2px solid var(--linha); transition: transform .15s; }
+.etapa:hover .no { transform: scale(1.08); }
+.etapa.concluida .no, .etapa.aprovada .no { background: var(--ok); color: #fff; border-color: var(--ok); }
+.etapa.andamento .no { background: var(--andamento-claro); color: var(--andamento); border-color: transparent; }
+.etapa.andamento .no::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px dashed var(--andamento); animation: girar 3s linear infinite; }
+.etapa.cancelada .no { background: var(--ruim); color: #fff; border-color: var(--ruim); }
+@keyframes girar { to { transform: rotate(360deg); } }
+.etapa.selecionada .no { box-shadow: 0 0 0 4px var(--acento-claro), 0 0 0 6px var(--acento); }
+.etapa .nome { font-size: 13px; font-weight: 600; }
+.etapa .estado { font-size: 11px; color: var(--texto-3); margin-top: -6px; }
+.portao { position: absolute; top: -10px; right: calc(50% - 34px); z-index: 2; font-size: 17px; }
+.legenda { display: flex; gap: 18px; justify-content: center; margin-top: 14px; font-size: 12px; color: var(--texto-3); flex-wrap: wrap; }
+
+/* ---------- métricas */
+.metricas { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px clamp(16px, 4vw, 44px) 0; }
+.metrica { background: var(--painel); border: 1px solid var(--linha); border-radius: 12px; padding: 10px 16px; min-width: 130px; }
+.metrica .v { font-size: 22px; font-weight: 700; letter-spacing: -.3px; }
+.metrica .r { font-size: 12px; color: var(--texto-2); }
+.metrica.ok .v { color: var(--ok); } .metrica.ruim .v { color: var(--ruim); }
+.barra-prog { height: 5px; border-radius: 3px; background: var(--painel-2); margin-top: 6px; overflow: hidden; }
+.barra-prog i { display: block; height: 100%; background: var(--ok); transition: width .4s; }
+
+/* ---------- documento */
+.docs { margin: 20px clamp(16px, 4vw, 44px) 48px; background: var(--painel); border: 1px solid var(--linha); border-radius: 16px; box-shadow: var(--sombra); overflow: hidden; }
+.abas { display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--linha); background: var(--painel-2); overflow-x: auto; }
+.abas button { background: none; border: 0; padding: 9px 14px; border-radius: 9px 9px 0 0; font: 500 13px var(--mono); color: var(--texto-2); white-space: nowrap; position: relative; }
+.abas button.ativa { background: var(--painel); color: var(--texto); box-shadow: 0 -1px 0 var(--linha), 1px 0 0 var(--linha), -1px 0 0 var(--linha); }
+.abas button.novo::after { content: ""; position: absolute; top: 8px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--acento); }
+.doc { padding: 28px clamp(18px, 4vw, 48px) 40px; max-width: 980px; }
+.doc.piscar { animation: piscar 1.2s ease-out; }
+@keyframes piscar { from { background: var(--acento-claro); } }
+.doc h1 { font-size: 26px; letter-spacing: -.3px; margin: 0 0 16px; }
+.doc h2 { font-size: 19px; margin: 32px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--linha); }
+.doc h3 { font-size: 16px; margin: 22px 0 6px; }
+.doc p, .doc li { color: #2b3245; }
+.doc code { font: 13px var(--mono); background: var(--painel-2); padding: 1px 6px; border-radius: 5px; }
+.doc pre { background: #151a2b; color: #e3e6f3; padding: 16px 18px; border-radius: 12px; overflow-x: auto; }
+.doc pre code { background: none; color: inherit; padding: 0; }
+.doc blockquote { margin: 12px 0; padding: 8px 16px; border-left: 4px solid var(--acento); background: var(--acento-claro); border-radius: 0 10px 10px 0; }
+.doc blockquote p { margin: 4px 0; }
+.doc table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; display: block; overflow-x: auto; }
+.doc th, .doc td { border: 1px solid var(--linha); padding: 7px 11px; text-align: left; vertical-align: top; }
+.doc th { background: var(--painel-2); font-weight: 600; }
+.doc ul:has(input[type=checkbox]) { list-style: none; padding-left: 4px; }
+.doc li input[type=checkbox] { accent-color: var(--ok); transform: scale(1.15); margin-right: 8px; }
+.doc li:has(> input[type=checkbox]:checked) > strong:first-of-type { text-decoration: line-through; text-decoration-color: rgba(21,128,61,.5); }
+.doc hr { border: 0; border-top: 1px solid var(--linha); margin: 24px 0; }
+.ref { font: 600 12px var(--mono); padding: 1px 6px; border-radius: 5px; white-space: nowrap; cursor: default; transition: box-shadow .15s; }
+.ref.RF { background: #e0e7ff; color: #3730a3; } .ref.RN { background: #f3e8ff; color: #6b21a8; }
+.ref.CA { background: #dcfce7; color: #166534; } .ref.T { background: #fef3c7; color: #92400e; }
+.ref.R { background: #fee2e2; color: #991b1b; } .ref.P { background: #e0f2fe; color: #075985; }
+.ref.destaque { box-shadow: 0 0 0 2px currentColor; }
+.sev { font: 700 11px var(--mono); padding: 2px 7px; border-radius: 5px; letter-spacing: .4px; }
+.sev.BLOQUEANTE { background: var(--ruim); color: #fff; } .sev.IMPORTANTE { background: var(--andamento-claro); color: var(--andamento); }
+.sev.SUGESTÃO { background: var(--painel-2); color: var(--texto-2); }
+.sev.APROVADO { background: var(--ok); color: #fff; } .sev.MUDANCAS { background: var(--ruim); color: #fff; }
+
+.vazio { padding: 80px 24px; text-align: center; color: var(--texto-2); }
+.vazio h2 { color: var(--texto); }
+.vazio code { font: 14px var(--mono); background: var(--painel); border: 1px solid var(--linha); padding: 6px 12px; border-radius: 8px; display: inline-block; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="lateral">
+    <div class="logo"><span class="selo-logo">/sdd</span> Spec Driven Development</div>
+    <h3>Demandas</h3>
+    <div class="demandas" id="demandas"></div>
+    <div class="rodape-lateral" id="pasta"></div>
+  </aside>
+  <main class="principal" id="principal"></main>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const ROTULOS = { pendente: "pendente", andamento: "em andamento", concluida: "concluída", aprovada: "aprovada", cancelada: "cancelada" };
+const NOS = { "1": "1", "1.5": "?", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6" };
+let dados = { demandas: [] }, atual = null, arquivoAtual = null, seguir = true, conhecidos = {}, online = true;
+let novos = new Set(), ultimaAssinatura = "", docExibido = null;
+
+const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nomeAba = (n) => ({ "00-status.md": "status", "01-pesquisa.md": "pesquisa", "02-spec.md": "spec", "03-plano.md": "plano",
+  "04-implementacao.md": "implementação", "05-review.md": "review", "06-entrega.md": "entrega" }[n] || n);
+function haQuanto(ts) {
+  const s = Math.max(0, Math.round(Date.now() / 1000 - ts));
+  if (s < 60) return `há ${s}s`; if (s < 3600) return `há ${Math.round(s / 60)} min`;
+  if (s < 86400) return `há ${Math.round(s / 3600)} h`; return `há ${Math.round(s / 86400)} d`;
+}
+
+async function atualizar() {
+  try {
+    const r = await fetch("/api/demandas");
+    dados = await r.json();
+    online = true;
+  } catch { online = false; renderizarCabecalhoStatus(); return; }
+  $("#pasta").textContent = "📂 …/" + dados.specs.split(/[\\/]/).slice(-2).join("/"); $("#pasta").title = dados.specs;
+
+  if (!atual || !dados.demandas.find((d) => d.id === atual)) atual = dados.demandas[0]?.id || null;
+  // Seguir: nova demanda criada → muda para ela
+  const ids = dados.demandas.map((d) => d.id).join();
+  if (seguir && conhecidos.__ids && conhecidos.__ids !== ids && dados.demandas[0]) atual = dados.demandas[0].id;
+  conhecidos.__ids = ids;
+
+  const d = dados.demandas.find((x) => x.id === atual);
+  let recarregarDoc = false;
+  if (d) {
+    const recente = [...d.arquivos].sort((a, b) => b.mtime - a.mtime)[0];
+    const antes = conhecidos[d.id];
+    const agora = Object.fromEntries(d.arquivos.map((a) => [a.nome, a.mtime]));
+    const alterados = antes ? d.arquivos.filter((a) => antes[a.nome] !== a.mtime).map((a) => a.nome) : [];
+    conhecidos[d.id] = agora;
+    alterados.forEach((n) => novos.add(d.id + "/" + n));
+    if (seguir && alterados.length && recente) {
+      recarregarDoc = arquivoAtual !== recente.nome || alterados.includes(recente.nome);
+      arquivoAtual = recente.nome;
+    } else if (!arquivoAtual || !agora[arquivoAtual]) {
+      arquivoAtual = (d.arquivos.find((a) => a.nome === "02-spec.md") || recente || {}).nome;
+      recarregarDoc = true;
+    } else if (alterados.includes(arquivoAtual)) recarregarDoc = true;
+    novos.delete(d.id + "/" + arquivoAtual);
+  }
+  // Só redesenha quando algo mudou — preserva o scroll de quem está lendo.
+  const assinatura = JSON.stringify([dados, atual, arquivoAtual, [...novos]]);
+  if (assinatura !== ultimaAssinatura || recarregarDoc) {
+    ultimaAssinatura = assinatura;
+    const rolagem = $("#principal").scrollTop, mesmoDoc = docExibido === atual + "/" + arquivoAtual;
+    await renderizar(recarregarDoc);
+    if (mesmoDoc) $("#principal").scrollTop = rolagem;
+  }
+  renderizarCabecalhoStatus();
+}
+
+function renderizarLateral() {
+  $("#demandas").innerHTML = dados.demandas.map((d) => `
+    <button class="demanda ${d.id === atual ? "ativa" : ""}" data-demanda="${d.id}">
+      <div class="id">${d.id}</div>
+      <div class="nome">${escapar(d.titulo === d.id ? d.id.slice(4).replace(/-/g, " ") : d.titulo)}</div>
+      <div class="mini">${d.fases.map((f) => `<i class="${f.situacao}"></i>`).join("")}</div>
+    </button>`).join("") || `<div style="padding:12px;color:#7d84a0;font-size:13px">Nenhuma demanda ainda.</div>`;
+}
+
+function renderizarCabecalhoStatus() {
+  const p = $(".ponto"); if (p) p.classList.toggle("off", !online || !seguir);
+  const t = $("#texto-vivo"); if (t) t.textContent = online ? (seguir ? "ao vivo" : "pausado") : "servidor offline";
+}
+
+async function renderizar(recarregarDoc) {
+  renderizarLateral();
+  const d = dados.demandas.find((x) => x.id === atual);
+  if (!d) {
+    $("#principal").innerHTML = `<div class="vazio"><h2>Nenhuma demanda ainda</h2><p>No Claude Code, dentro do projeto, rode:</p><code>/sdd &lt;descreva a demanda&gt;</code><p style="margin-top:18px;font-size:13px">Esta página atualiza sozinha.</p></div>`;
+    return;
+  }
+  const m = d.metricas;
+  const veredito = m.veredito ? (m.veredito.includes("APROVADO") ? "APROVADO" : "MUDANCAS") : null;
+  const faseSel = d.fases.find((f) => f.arquivo === arquivoAtual && f.chave !== "1.5");
+  const pct = m.tarefas_total ? Math.round(100 * m.tarefas_feitas / m.tarefas_total) : 0;
+
+  $("#principal").innerHTML = `
+    <div class="cabecalho">
+      <div><div class="id">${d.id}</div><h1>${escapar(d.titulo === d.id ? d.id.slice(4).replace(/-/g, " ") : d.titulo)}</h1></div>
+      <div class="ao-vivo">
+        <span class="ponto"></span><span id="texto-vivo"></span>
+        <span style="color:var(--texto-3)">· última mudança às ${new Date(d.atualizado * 1000).toLocaleTimeString("pt-BR")}</span>
+        <label class="chave"><input type="checkbox" id="seguir" ${seguir ? "checked" : ""}> seguir os agentes</label>
+      </div>
+    </div>
+    <section class="pipeline">
+      <div class="etapas">${d.fases.map((f) => `
+        <button class="etapa ${f.situacao} ${faseSel && faseSel.chave === f.chave ? "selecionada" : ""}" data-arquivo="${f.arquivo}" title="${f.arquivo}">
+          ${f.portao ? `<span class="portao" title="Portão de aprovação humana">🚦</span>` : ""}
+          <span class="no">${f.situacao === "concluida" || f.situacao === "aprovada" ? "✓" : f.situacao === "cancelada" ? "✕" : NOS[f.chave]}</span>
+          <span class="nome">${f.nome}</span>
+          <span class="estado">${ROTULOS[f.situacao]}</span>
+        </button>`).join("")}
+      </div>
+      <div class="legenda"><span>🚦 aprovação humana (no Claude Code)</span><span>↺ review ⇄ implementação até 2 ciclos</span></div>
+    </section>
+    <section class="metricas">
+      <div class="metrica"><div class="v">${m.requisitos}</div><div class="r">requisitos (RF)</div></div>
+      <div class="metrica"><div class="v">${m.criterios}</div><div class="r">critérios de aceitação</div></div>
+      <div class="metrica"><div class="v">${m.tarefas_feitas}/${m.tarefas_total}</div><div class="r">tarefas do plano</div><div class="barra-prog"><i style="width:${pct}%"></i></div></div>
+      <div class="metrica ${veredito === "APROVADO" ? "ok" : veredito ? "ruim" : ""}"><div class="v">${veredito ? (veredito === "APROVADO" ? "Aprovado" : "Mudanças") : "—"}</div><div class="r">review · ${m.rodadas_review} rodada(s)</div></div>
+    </section>
+    <section class="docs">
+      <nav class="abas">${d.arquivos.map((a) => `<button class="${a.nome === arquivoAtual ? "ativa" : ""} ${novos.has(d.id + "/" + a.nome) ? "novo" : ""}" data-arquivo="${a.nome}">${a.nome.slice(0, 2)} · ${nomeAba(a.nome)}</button>`).join("")}</nav>
+      <article class="doc" id="doc"></article>
+    </section>`;
+  renderizarCabecalhoStatus();
+  await carregarDoc(d.id, arquivoAtual, recarregarDoc);
+}
+
+let cacheDoc = {};
+async function carregarDoc(demanda, nome, forcar) {
+  const el = $("#doc"); if (!el || !nome) return;
+  const chave = demanda + "/" + nome;
+  if (forcar || !cacheDoc[chave]) {
+    const r = await fetch(`/api/arquivo?demanda=${encodeURIComponent(demanda)}&nome=${encodeURIComponent(nome)}`);
+    if (!r.ok) { el.innerHTML = `<p class="vazio">Arquivo ainda não existe.</p>`; return; }
+    cacheDoc[chave] = await r.text();
+  }
+  const md = cacheDoc[chave].replace(/<!--[\s\S]*?-->/g, "");
+  el.innerHTML = window.marked ? marked.parse(md, { gfm: true }) : `<pre>${escapar(md)}</pre>`;
+  realcar(el);
+  docExibido = chave;
+  if (forcar) { el.classList.remove("piscar"); void el.offsetWidth; el.classList.add("piscar"); }
+}
+
+// Destaca IDs de rastreabilidade (RF-01, CA-03, T-02, R-01…) e severidades.
+function realcar(raiz) {
+  const it = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.parentElement.closest("pre, code") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const nos = []; while (it.nextNode()) nos.push(it.currentNode);
+  const re = /\b(RF|RN|CA|T|R|P)-?(\d{1,3})\b|\b(BLOQUEANTE|IMPORTANTE|SUGESTÃO|APROVADO|MUDANÇAS NECESSÁRIAS)\b/g;
+  for (const n of nos) {
+    if (!re.test(n.textContent)) continue; re.lastIndex = 0;
+    const html = escapar(n.textContent).replace(re, (t, tipo, num, sev) => {
+      if (sev) return `<span class="sev ${sev.startsWith("MUDAN") ? "MUDANCAS" : sev}">${sev}</span>`;
+      if (tipo === "P" && !t.includes("-") && num.length > 1) return t;
+      return `<span class="ref ${tipo}" data-ref="${tipo}-${num.padStart(2, "0")}">${t}</span>`;
+    });
+    const span = document.createElement("span"); span.innerHTML = html; n.replaceWith(...span.childNodes);
+  }
+}
+
+document.addEventListener("click", (ev) => {
+  const dem = ev.target.closest("[data-demanda]");
+  if (dem) { atual = dem.dataset.demanda; arquivoAtual = null; return atualizar(); }
+  const arq = ev.target.closest("[data-arquivo]");
+  if (arq) {
+    const d = dados.demandas.find((x) => x.id === atual);
+    if (d && d.arquivos.some((a) => a.nome === arq.dataset.arquivo)) { arquivoAtual = arq.dataset.arquivo; novos.delete(d.id + "/" + arquivoAtual); atualizar(); }
+  }
+});
+document.addEventListener("change", (ev) => { if (ev.target.id === "seguir") { seguir = ev.target.checked; renderizarCabecalhoStatus(); } });
+document.addEventListener("mouseover", (ev) => {
+  const r = ev.target.closest(".ref");
+  document.querySelectorAll(".ref.destaque").forEach((e) => e.classList.remove("destaque"));
+  if (r) document.querySelectorAll(`.ref[data-ref="${r.dataset.ref}"]`).forEach((e) => e.classList.add("destaque"));
+});
+
+atualizar();
+setInterval(atualizar, 2000);
+</script>
+</body>
+</html>

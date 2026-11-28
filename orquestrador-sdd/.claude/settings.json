@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m unittest:*)",
+      "Bash(python -m biblioteca:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch:*)",
+      "Bash(git switch:*)",
+      "Bash(git checkout -b:*)",
+      "Bash(python .claude/skills/sdd/visualizador/servidor.py:*)",
+      "Bash(curl -s --max-time 2 http://localhost:8765/api/saude)",
+      "Edit(specs/**)",
+      "Write(specs/**)"
+    ]
+  }
+}

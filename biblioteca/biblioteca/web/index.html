@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Biblioteca</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="6" height="20" rx="1"/><rect x="12" y="4" width="6" height="22" rx="1"/><rect x="20" y="8" width="7" height="18" rx="1" transform="rotate(-8 23 17)"/></svg>
+      <span>Biblioteca</span>
+    </div>
+    <div class="relogio" id="relogio">
+      <span class="relogio-rotulo">Hoje</span>
+      <input type="date" id="campo-hoje" aria-label="Data atual (simulável)">
+      <button class="botao-fantasma" id="voltar-hoje" hidden>usar data real</button>
+    </div>
+  </header>
+
+  <div class="aviso-simulacao" id="aviso-simulacao" hidden>
+    📅 Data simulada — empréstimos e devoluções usarão <strong id="data-simulada"></strong>
+  </div>
+
+  <main>
+    <section class="indicadores" id="indicadores"></section>
+
+    <nav class="abas" role="tablist">
+      <button role="tab" data-aba="acervo" aria-selected="true">Acervo</button>
+      <button role="tab" data-aba="emprestimos">Empréstimos</button>
+      <button role="tab" data-aba="membros">Membros</button>
+    </nav>
+
+    <section class="painel" id="aba-acervo">
+      <div class="barra">
+        <input type="search" id="busca" placeholder="Buscar por título ou autor…">
+        <button class="botao" data-abrir="dialogo-livro">+ Novo livro</button>
+      </div>
+      <div class="estante" id="estante"></div>
+    </section>
+
+    <section class="painel" id="aba-emprestimos" hidden>
+      <div class="barra">
+        <label class="alternar"><input type="checkbox" id="mostrar-devolvidos"> mostrar devolvidos</label>
+        <button class="botao" data-abrir="dialogo-emprestimo">+ Novo empréstimo</button>
+      </div>
+      <div class="tabela-rolagem">
+        <table class="tabela">
+          <thead><tr><th>#</th><th>Livro</th><th>Membro</th><th>Emprestado em</th><th>Devolver até</th><th>Situação</th><th></th></tr></thead>
+          <tbody id="lista-emprestimos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="painel" id="aba-membros" hidden>
+      <div class="barra">
+        <span></span>
+        <button class="botao" data-abrir="dialogo-membro">+ Novo membro</button>
+      </div>
+      <div class="membros" id="lista-membros"></div>
+    </section>
+  </main>
+
+  <!-- Diálogos -->
+  <dialog id="dialogo-livro">
+    <form method="dialog" data-acao="livro">
+      <h2>Novo livro</h2>
+      <label>Título <input name="titulo" required></label>
+      <label>Autor <input name="autor" required></label>
+      <div class="linha">
+        <label>Ano <input name="ano" type="number" required></label>
+        <label>Exemplares <input name="exemplares" type="number" min="1" value="1" required></label>
+      </div>
+      <footer><button value="cancelar" formnovalidate class="botao-fantasma">Cancelar</button><button class="botao">Cadastrar</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-membro">
+    <form method="dialog" data-acao="membro">
+      <h2>Novo membro</h2>
+      <label>Nome <input name="nome" required></label>
+      <label>E-mail <input name="email" type="email" required></label>
+      <footer><button value="cancelar" formnovalidate class="botao-fantasma">Cancelar</button><button class="botao">Cadastrar</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-emprestimo">
+    <form method="dialog" data-acao="emprestimo">
+      <h2>Novo empréstimo</h2>
+      <label>Livro <select name="livro_id" required></select></label>
+      <label>Membro <select name="membro_id" required></select></label>
+      <p class="dica" id="dica-prazo"></p>
+      <footer><button value="cancelar" formnovalidate class="botao-fantasma">Cancelar</button><button class="botao">Emprestar</button></footer>
+    </form>
+  </dialog>
+
+  <div class="avisos" id="avisos" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
